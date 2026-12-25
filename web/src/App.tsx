@@ -35,7 +35,18 @@ import {
   type ProductId,
   type Tone,
 } from "@openasy/ui";
-import { AccountSettings, AuthGate, MembersSettings, SignInSettings, TokensSettings, useAccountMenu, useAuth, useInstallBrand } from "@openasy/auth/react";
+import {
+  AccountSettings,
+  AuditLog,
+  AuthGate,
+  BackupsSettings,
+  MembersSettings,
+  SignInSettings,
+  TokensSettings,
+  useAccountMenu,
+  useAuth,
+  useInstallBrand,
+} from "@openasy/auth/react";
 import colophon from "virtual:openasy-colophon";
 import {
   ArrowDown,
@@ -44,6 +55,7 @@ import {
   Compass,
   Copy,
   Crosshair,
+  DatabaseBackup,
   KeyRound,
   LayoutDashboard,
   List,
@@ -52,6 +64,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  ScrollText,
   Trash2,
   UserRound,
   Users,
@@ -79,7 +92,7 @@ import { useT, viewerLocale, setViewerLocale } from "./i18n.ts";
 import { formatter, rangePath, toChart } from "./promql.ts";
 import { search } from "./search.ts";
 
-const PAGES = ["dashboards", "explore", "metric-list", "targets", "setup", "account", "members", "signin", "tokens", "about"] as const;
+const PAGES = ["dashboards", "explore", "metric-list", "targets", "setup", "account", "members", "signin", "tokens", "audit-log", "backups", "about"] as const;
 type Page = (typeof PAGES)[number];
 type Route = { page: Page } | { page: "dashboard"; id: string } | { page: "edit"; id: string | null };
 /** The first path segments that are pages of this UI, for followLinks. */
@@ -1211,7 +1224,7 @@ remote_write:
 // ---------------------------------------------------------------- Shell
 
 /** Account, Members, Sign-in and API tokens: the screens come from @openasy/auth. */
-function SettingsPage({ page }: { page: "account" | "members" | "signin" | "tokens" }) {
+function SettingsPage({ page }: { page: "account" | "members" | "signin" | "tokens" | "audit-log" | "backups" }) {
   const t = useT();
   const { signOut, can } = useAuth();
   if (page !== "account" && !can("admin")) return <EmptyState title={t("settingsPage.adminsOnly")}>{t("settingsPage.askAnAdmin")}</EmptyState>;
@@ -1228,7 +1241,19 @@ function SettingsPage({ page }: { page: "account" | "members" | "signin" | "toke
           )
         }
       />
-      {page === "account" ? <AccountSettings /> : page === "members" ? <MembersSettings /> : page === "signin" ? <SignInSettings /> : <TokensSettings />}
+      {page === "account" ? (
+        <AccountSettings />
+      ) : page === "members" ? (
+        <MembersSettings />
+      ) : page === "signin" ? (
+        <SignInSettings />
+      ) : page === "tokens" ? (
+        <TokensSettings />
+      ) : page === "audit-log" ? (
+        <AuditLog />
+      ) : (
+        <BackupsSettings />
+      )}
     </>
   );
 }
@@ -1311,12 +1336,20 @@ function Product() {
           { id: "members", label: msg("product.members"), icon: Users },
           { id: "signin", label: msg("product.signIn"), icon: LogIn },
           { id: "tokens", label: msg("product.apiTokens"), icon: KeyRound },
+          { id: "audit-log", label: msg("product.auditLog"), icon: ScrollText },
+          { id: "backups", label: msg("product.backups"), icon: DatabaseBackup },
         ]
       : []),
     { id: "account", label: msg("product.account"), icon: UserRound },
   ];
   const roleName = me.user.role.charAt(0).toUpperCase() + me.user.role.slice(1);
-  const settings = route.page === "account" || route.page === "members" || route.page === "signin" || route.page === "tokens";
+  const settings =
+    route.page === "account" ||
+    route.page === "members" ||
+    route.page === "signin" ||
+    route.page === "tokens" ||
+    route.page === "audit-log" ||
+    route.page === "backups";
   const active = route.page === "dashboard" || route.page === "edit" ? "dashboards" : route.page;
 
   return (
@@ -1340,7 +1373,7 @@ function Product() {
       onLanguageChange={(code) => setLocale(toLocale(code))}
     >
       {settings ? (
-        <SettingsPage page={route.page as "account" | "members" | "signin" | "tokens"} />
+        <SettingsPage page={route.page as "account" | "members" | "signin" | "tokens" | "audit-log" | "backups"} />
       ) : !summary ? (
         <EmptyState title={msg("product.loading")} icon={<ChartLine />}>
           {msg("product.reading")}
